@@ -1,5 +1,0 @@
-1. Install ScriptHookV and ScriptHookVDotNet 3 in the GTA V Legacy root.
-2. Copy AddonWeaponManager.dll into GTA V/scripts/.
-3. Copy the AddonWeaponManager folder into GTA V/scripts/.
-4. Install each DLC under mods/update/x64/dlcpacks and add its dlclist.xml entry.
-5. Start Story Mode; press F7.
