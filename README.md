@@ -1,28 +1,23 @@
-# Add-On Weapon Manager — GTA V Legacy
+# Add-on Weapon Loadout Builder
 
-## Browser loadout builder
+A cross-platform browser tool for identifying add-on weapons from extracted GTA metadata and preparing a selected weapon list for a loadout.
 
-A cross-platform browser tool is in [web/index.html](web/index.html). It scans extracted `weapons.meta` / XML metadata, displays detected add-on weapons by readable names, and calculates their JOAAT hashes. It runs locally in the browser and does not upload selected files.
+## Use
 
-The browser tool is being built to generate Menyoo loadout XML from a real Menyoo-exported sample. Uploading a sample XML is required before XML export can be implemented safely; the tool deliberately does not guess Menyoo's XML schema. Packed `dlc.rpf` files must be extracted before scanning.
+Open [the browser tool](https://shayanplays21.github.io/AddonWeaponManager/) or the [source file](web/index.html).
 
-GitHub Pages deployment is configured in Actions. If Pages has not been enabled for this repository yet, set **Settings → Pages → Build and deployment → Source: GitHub Actions**.
+1. Select one or more extracted `weapons.meta` / XML metadata files, or choose an extracted folder.
+2. The tool detects weapon internal names, shows readable names, and calculates JOAAT hashes.
+3. Select the weapons you want.
 
-## DLL build (separate Windows-only mod)
+Files are processed locally in your browser and are not uploaded. Packed `dlc.rpf` files must be extracted before scanning.
 
-Builds `AddonWeaponManager.dll` for ScriptHookVDotNet 3 / .NET Framework 4.8.
+## Menyoo XML export
 
-### Build
-Push to GitHub and run **Actions → Build Add-On Weapon Manager DLL → Run workflow**. The workflow builds on Windows and uploads an `AddonWeaponManager-DLL` ZIP artifact.
+The tool intentionally waits for a real XML loadout exported by Menyoo before generating XML. Menyoo's exact XML structure must be matched rather than guessed. Select a saved Menyoo loadout XML in the tool when available.
 
-### Install
-1. Install ScriptHookV and a compatible ScriptHookVDotNet 3 runtime in the GTA V Legacy root.
-2. Copy `AddonWeaponManager.dll` to `GTA V/scripts/`.
-3. Copy the `AddonWeaponManager` folder from the ZIP to `GTA V/scripts/`.
-4. Install each weapon DLC normally under `mods/update/x64/dlcpacks/` and register it in `dlclist.xml`.
-5. Start Story Mode and press F7.
+## Hosting
 
-### Detection limitation
-The current DLL scanner searches for loose `manifest.json` files containing a `weapon_hash` field. It does not inspect the contents of a packed `dlc.rpf`. If a Builder pack does not include an accessible loose manifest, add its exact weapon hash to `scripts/AddonWeaponManager/weapons.txt` using `Display Name|WEAPON_HASH_NAME`.
+GitHub Pages deployment is configured with `.github/workflows/pages.yml`. Enable **Settings → Pages → Build and deployment → Source: GitHub Actions** if Pages is not already enabled.
 
-The DLL requires ScriptHookV and ScriptHookVDotNet and is for GTA V Legacy on Windows. It is separate from the cross-platform browser tool. Use only in Story Mode, not GTA Online.
+This repository contains only the cross-platform browser tool; the separate Windows GTA V mod has been removed.
