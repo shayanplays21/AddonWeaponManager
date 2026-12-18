@@ -39,7 +39,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         shell: pwsh
         run: |
-          gh release create v0.1.1 AddonWeaponManager-DLL.zip --repo ${{ github.repository }} --title "Addon Weapon Manager v0.1.1" --notes "F7 key polling fix. Includes AddonWeaponManager and LemonUI runtime files."
+          gh release view v0.1.1 --repo ${{ github.repository }} 2>$null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload v0.1.1 AddonWeaponManager-DLL.zip --repo ${{ github.repository }} --clobber
+          } else {
+            gh release create v0.1.1 AddonWeaponManager-DLL.zip --repo ${{ github.repository }} --title "Addon Weapon Manager v0.1.1" --notes "F7 KeyDown event fix. Includes AddonWeaponManager and LemonUI runtime files."
+          }
       - uses: actions/upload-artifact@v4
         with:
           name: AddonWeaponManager-DLL
