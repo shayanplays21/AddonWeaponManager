@@ -152,11 +152,9 @@ public sealed class AddonWeaponManager : Script
         rescan.Activated += (sender, args) => LoadWeapons();
         menu.Add(rescan);
 
-        NativeItem ammo = new NativeItem("Refill Selected Weapon Ammo", "Refill ammo for the selected weapon below.");
+        NativeItem ammo = new NativeItem("Refill All Weapon Ammo", "Refill ammo for every detected weapon GTA recognizes.");
         ammo.Activated += (sender, args) => {
-            int index = menu.SelectedIndex - 3;
-            if (index >= 0 && index < weapons.Count) RefillAmmo(weapons[index]);
-            else SetStatus("Select a weapon entry first.");
+            RefillAllAmmo();
         };
         menu.Add(ammo);
 
@@ -199,6 +197,19 @@ public sealed class AddonWeaponManager : Script
         SetStatus("Ammo refilled: " + weapon.Name);
     }
 
+    private void RefillAllAmmo()
+    {
+        int count = 0;
+        Ped player = Game.Player.Character;
+        foreach (WeaponEntry weapon in weapons)
+        {
+            if (!weapon.Valid) continue;
+            Function.Call(Hash.ADD_AMMO_TO_PED, player.Handle, (uint)weapon.Hash, 9999);
+            count++;
+        }
+        SetStatus("Refilled ammo for " + count + " weapons.");
+    }
+
     private void EquipAll()
     {
         int count = 0;
@@ -216,6 +227,6 @@ public sealed class AddonWeaponManager : Script
     private void SetStatus(string message)
     {
         status = message;
-        menu.Subtitle = message;
+        menu.Name = message;
     }
 }
