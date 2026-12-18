@@ -1,4 +1,6 @@
 name: Build Add-On Weapon Manager DLL
+permissions:
+  contents: write
 on:
   workflow_dispatch:
   push:
