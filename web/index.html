@@ -15,22 +15,26 @@
 <footer>Cross-platform browser tool · No installation · Files stay on your device. Reads unencrypted RPF7 archives and extracted XML metadata.</footer>
 </main>
 <script>
-const weapons=new Map();let selected=new Set();let componentSelections=new Map();let templateDoc=null;let templateFileName='';const $=id=>document.getElementById(id);
+const weapons=new Map();let selected=new Set();let componentSelections=new Map();let componentMetaFiles=[];let shopComponentCounts=new Map();let templateDoc=null;let templateFileName='';const $=id=>document.getElementById(id);
 function joaat(str){let h=0;for(const ch of str.toLowerCase()){h=(h+ch.charCodeAt(0))|0;h=(h+(h<<10))|0;h^=h>>>6;}h=(h+(h<<3))|0;h^=h>>>11;h=(h+(h<<15))|0;return h>>>0}
 function hex(n){return '0x'+n.toString(16).toUpperCase().padStart(8,'0')}
 function human(n){return n.replace(/^WEAPON_/i,'').toLowerCase().split(/[_\s]+/).filter(Boolean).map(x=>x[0].toUpperCase()+x.slice(1)).join(' ')}
 function componentNames(node){
- const root=[...node.querySelectorAll('*')].find(x=>x.tagName.toLowerCase()==='attachpoints')||null;
+ const root=[...node.children].find(x=>x.tagName.toLowerCase()==='attachpoints');
  if(!root)return [];
  const out=new Set();
- for(const el of root.querySelectorAll('*')){
-  const direct=[...el.children].find(x=>x.tagName.toLowerCase()==='name');
-  const value=(direct?direct.textContent:el.children.length===0?el.textContent:'').trim().toUpperCase();
+ for(const item of [...root.children].filter(x=>x.tagName.toLowerCase()==='item')){
+  const name=[...item.children].find(x=>x.tagName.toLowerCase()==='name');
+  const value=(name?.textContent||'').trim().toUpperCase();
   if(/^COMPONENT_[A-Z0-9_]+$/.test(value))out.add(value);
  }
  return [...out].sort();
 }
-function parseMeta(text,file){const doc=new DOMParser().parseFromString(text,'application/xml');if(doc.querySelector('parsererror'))return 0;let found=0;for(const node of doc.querySelectorAll('CWeaponInfo, Item')){const nameNode=[...node.children].find(x=>x.tagName.toLowerCase()==='name');if(!nameNode)continue;const name=(nameNode.textContent||'').trim();if(!/^WEAPON_[A-Z0-9_]+$/i.test(name))continue;const key=name.toUpperCase();const hud=node.querySelector('HudName')?.textContent?.trim()||'';const label=hud||human(key);const components=componentNames(node);const prior=weapons.get(key);weapons.set(key,{name:key,label,hud,hash:hex(joaat(key)),source:file,components:[...new Set([...(prior?.components||[]),...components])]});found++}return found}
+function parseMeta(text,file){const doc=new DOMParser().parseFromString(text,'application/xml');if(doc.querySelector('parsererror'))return 0;
+ const root=doc.documentElement;
+ if(root.tagName==='CWeaponComponentInfoBlob'){const infos=root.querySelector('Infos');const count=infos?[...infos.querySelectorAll('CWeaponComponentInfo')].length:0;componentMetaFiles.push({file,count,hasData:!!root.querySelector('Data > *')});return 0}
+ if(root.tagName==='WeaponShopItemArray'){for(const item of root.querySelectorAll('weaponShopItems > Item')){const name=item.querySelector(':scope > nameHash')?.textContent?.trim().toUpperCase();const count=item.querySelectorAll(':scope > weaponComponents > *').length;if(name)shopComponentCounts.set(name,count)}}
+ let found=0;for(const node of doc.querySelectorAll('CWeaponInfo, Item')){const nameNode=[...node.children].find(x=>x.tagName.toLowerCase()==='name');if(!nameNode)continue;const name=(nameNode.textContent||'').trim();if(!/^WEAPON_[A-Z0-9_]+$/i.test(name))continue;const key=name.toUpperCase();const hud=node.querySelector('HudName')?.textContent?.trim()||'';const label=hud||human(key);const components=componentNames(node);const prior=weapons.get(key);weapons.set(key,{name:key,label,hud,hash:hex(joaat(key)),source:file,components:[...new Set([...(prior?.components||[]),...components])],hasAttachPoints:!![...node.children].find(x=>x.tagName.toLowerCase()==='attachpoints')});found++}return found}
 async function inflateRaw(bytes){if(typeof DecompressionStream==='undefined')throw new Error('This browser does not support raw DEFLATE decompression. Try a current browser.');const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'));return await new Response(stream).arrayBuffer()}
 function readCString(bytes,offset){if(offset<0||offset>=bytes.length)return '';let end=offset;while(end<bytes.length&&bytes[end]!==0)end++;return new TextDecoder().decode(bytes.subarray(offset,end))}
 async function parseRpfBuffer(buffer,path='archive.rpf',depth=0){
@@ -53,15 +57,15 @@ async function parseRpfBuffer(buffer,path='archive.rpf',depth=0){
  }
  return {found,files};
 }
-async function scanRpf(files){let total=0,found=0,meta=0,errors=[];for(const f of files){try{const result=await parseRpfBuffer(await f.arrayBuffer(),f.name);found+=result.found;meta+=result.files;total++}catch(e){errors.push(f.name+': '+e.message)}}render();$('scanStatus').textContent=found+' weapon entries found in '+meta+' metadata files across '+total+' RPF archive(s).'+(errors.length?' '+errors.join(' | '):'')}
-async function scan(files){let total=0,ok=0;for(const f of files){if(!/\.(meta|xml)$/i.test(f.name))continue;total++;try{const t=await f.text();ok+=parseMeta(t,f.webkitRelativePath||f.name)}catch(e){}}render();$('scanStatus').textContent=ok+' weapon entries detected across '+total+' metadata files.';if(!total)$('scanStatus').textContent='No .meta or .xml metadata files selected.'}
+async async function scanRpf(files){componentMetaFiles=[];shopComponentCounts.clear();let total=0,found=0,meta=0,errors=[];for(const f of files){try{const result=await parseRpfBuffer(await f.arrayBuffer(),f.name);found+=result.found;meta+=result.files;total++}catch(e){errors.push(f.name+': '+e.message)}}render();$('scanStatus').textContent=found+' weapon entries found in '+meta+' metadata files across '+total+' RPF archive(s).'+(errors.length?' '+errors.join(' | '):'')}
+async function scan(files){componentMetaFiles=[];shopComponentCounts.clear();let total=0,ok=0;for(const f of files){if(!/\.(meta|xml)$/i.test(f.name))continue;total++;try{const t=await f.text();ok+=parseMeta(t,f.webkitRelativePath||f.name)}catch(e){}}render();$('scanStatus').textContent=ok+' weapon entries detected across '+total+' metadata files.';if(!total)$('scanStatus').textContent='No .meta or .xml metadata files selected.'}
 function renderAttachments(){
  const host=$('attachmentEditor');
  if(!selected.size){host.innerHTML='<p>Select weapons first.</p>';return}
  host.innerHTML=[...selected].map(name=>{
   const w=weapons.get(name), chosen=componentSelections.get(name)||new Set();
   const opts=(w.components||[]).map(c=>'<label class="weapon"><input type="checkbox" data-weapon="'+esc(name)+'" data-component="'+esc(c)+'" '+(chosen.has(c)?'checked':'')+'><span><strong>'+esc(human(c.replace(/^COMPONENT_/i,'')))+'</strong><small>'+esc(c)+' · '+hex(joaat(c))+'</small></span></label>').join('');
-  return '<section class="panel"><strong>'+esc(w.label)+'</strong><p><small>'+esc(name)+'</small></p><div class="list">'+(opts||'<p>No attachment options were found in this weapon metadata. Import its weapon meta with AttachPoints data to populate this list.</p>')+'</div><div class="toolbar" style="margin-top:10px"><input class="search manual-component" data-weapon="'+esc(name)+'" placeholder="Optional: COMPONENT_..."><button class="btn secondary add-component" data-weapon="'+esc(name)+'">Add component</button></div></section>';
+  return '<section class="panel"><strong>'+esc(w.label)+'</strong><p><small>'+esc(name)+'</small></p><div class="list">'+(opts||'<p><strong>No attachments are defined for this weapon in the imported metadata.</strong><br>Its AttachPoints list '+(w.hasAttachPoints?'is present but contains no component entries.':'is missing')+'. '+(componentMetaFiles.length?'Component metadata files found: '+componentMetaFiles.map(x=>esc(x.file)+' ('+x.count+' component definitions)').join('; '):'No weapon component metadata file has been imported.')+'.'+(shopComponentCounts.has(name)?' Weapon-shop component entries: '+shopComponentCounts.get(name)+'.':'')+'</p>')+'</div><div class="toolbar" style="margin-top:10px"><input class="search manual-component" data-weapon="'+esc(name)+'" placeholder="Optional: COMPONENT_..."><button class="btn secondary add-component" data-weapon="'+esc(name)+'">Add component</button></div></section>';
  }).join('');
 }
 function updateSummary(){$('count').textContent=selected.size+' selected · '+weapons.size+' detected';$('details').innerHTML=selected.size?[...selected].map(n=>{const w=weapons.get(n);return '<p><strong>'+esc(w.label)+'</strong> — <code>'+w.hash+'</code><br><small>'+esc(w.name)+' · '+esc(w.source)+'</small></p>'}).join(''):'<p>Select weapons to view their hashes.</p>';$('generate').disabled=!(templateDoc&&selected.size);renderAttachments()}
