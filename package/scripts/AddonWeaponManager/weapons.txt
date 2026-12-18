@@ -1,0 +1,2 @@
+# Optional manual entries only. Builder packs are discovered automatically when a loose manifest.json is available.
+# Format: DISPLAY NAME|WEAPON_HASH_NAME
