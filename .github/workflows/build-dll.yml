@@ -32,6 +32,12 @@ jobs:
           Press F7 in Story Mode to open the LemonUI weapon menu.
           '@ | Set-Content output/INSTALL.txt
           Compress-Archive -Path output/* -DestinationPath AddonWeaponManager-DLL.zip -Force
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: |
+          gh release create v0.1.1 AddonWeaponManager-DLL.zip --repo ${{ github.repository }} --title "Addon Weapon Manager v0.1.1" --notes "F7 key polling fix. Includes AddonWeaponManager and LemonUI runtime files."
       - uses: actions/upload-artifact@v4
         with:
           name: AddonWeaponManager-DLL
