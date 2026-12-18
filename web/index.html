@@ -23,10 +23,15 @@ function componentNames(node){
  const root=[...node.children].find(x=>x.tagName.toLowerCase()==='attachpoints');
  if(!root)return [];
  const out=new Set();
- for(const item of [...root.children].filter(x=>x.tagName.toLowerCase()==='item')){
-  const name=[...item.children].find(x=>x.tagName.toLowerCase()==='name');
-  const value=(name?.textContent||'').trim().toUpperCase();
-  if(/^COMPONENT_[A-Z0-9_]+$/.test(value))out.add(value);
+ // GTA weapon AttachPoints store component names under AttachPoints > Item > Components > Item > Name.
+ for(const point of [...root.children].filter(x=>x.tagName.toLowerCase()==='item')){
+  const components=[...point.children].find(x=>x.tagName.toLowerCase()==='components');
+  if(!components)continue;
+  for(const item of [...components.children].filter(x=>x.tagName.toLowerCase()==='item')){
+   const name=[...item.children].find(x=>x.tagName.toLowerCase()==='name');
+   const value=(name?.textContent||'').trim().toUpperCase();
+   if(/^COMPONENT_[A-Z0-9_]+$/.test(value))out.add(value);
+  }
  }
  return [...out].sort();
 }
