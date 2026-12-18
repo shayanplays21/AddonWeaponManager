@@ -26,6 +26,7 @@ public sealed class AddonWeaponManager : Script
     private readonly string manifest;
     private readonly string gameRoot;
     private string status = "Ready";
+    private bool f7WasDown;
 
     public AddonWeaponManager()
     {
@@ -37,7 +38,6 @@ public sealed class AddonWeaponManager : Script
 
         pool.Add(menu);
         LoadWeapons();
-        KeyDown += OnKeyDown;
         Tick += OnTick;
         Interval = 0;
     }
@@ -55,6 +55,19 @@ public sealed class AddonWeaponManager : Script
 
     private void OnTick(object sender, EventArgs e)
     {
+        // Poll the key state instead of relying on Script.KeyDown, which can be
+        // missed when another script or menu consumes the keyboard event.
+        bool f7Down = Game.IsKeyPressed(Keys.F7);
+        if (f7Down && !f7WasDown)
+        {
+            if (menu.Visible) menu.Visible = false;
+            else
+            {
+                LoadWeapons();
+                menu.Visible = true;
+            }
+        }
+        f7WasDown = f7Down;
         pool.Process();
     }
 
