@@ -1,0 +1,37 @@
+name: Build Add-On Weapon Manager DLL
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'src/**'
+      - 'AddonWeaponManager.csproj'
+      - '.github/workflows/build-dll.yml'
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup MSBuild
+        uses: microsoft/setup-msbuild@v2
+      - name: Restore and build DLL
+        run: msbuild AddonWeaponManager.csproj /restore /p:Configuration=Release
+      - name: Stage install package
+        shell: pwsh
+        run: |
+          $dll = 'bin/Release/net48/AddonWeaponManager.dll'
+          if (!(Test-Path $dll)) { throw "Build output missing: $dll" }
+          New-Item -ItemType Directory -Force -Path output/scripts/AddonWeaponManager | Out-Null
+          Copy-Item $dll output/scripts/
+          Copy-Item package/scripts/AddonWeaponManager/weapons.txt output/scripts/AddonWeaponManager/
+          @'
+          Install AddonWeaponManager.dll into GTA V/scripts/.
+          Keep ScriptHookVDotNet3 runtime files installed in the GTA V root.
+          Install DLC packs through mods/update/x64/dlcpacks and register them in dlclist.xml.
+          Press F7 in Story Mode to open the menu.
+          '@ | Set-Content output/INSTALL.txt
+          Compress-Archive -Path output/* -DestinationPath AddonWeaponManager-DLL.zip -Force
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AddonWeaponManager-DLL
+          path: AddonWeaponManager-DLL.zip
+          if-no-files-found: error
