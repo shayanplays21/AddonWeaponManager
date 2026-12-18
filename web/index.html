@@ -57,7 +57,7 @@ async function parseRpfBuffer(buffer,path='archive.rpf',depth=0){
  }
  return {found,files};
 }
-async async function scanRpf(files){componentMetaFiles=[];shopComponentCounts.clear();let total=0,found=0,meta=0,errors=[];for(const f of files){try{const result=await parseRpfBuffer(await f.arrayBuffer(),f.name);found+=result.found;meta+=result.files;total++}catch(e){errors.push(f.name+': '+e.message)}}render();$('scanStatus').textContent=found+' weapon entries found in '+meta+' metadata files across '+total+' RPF archive(s).'+(errors.length?' '+errors.join(' | '):'')}
+async function scanRpf(files){componentMetaFiles=[];shopComponentCounts.clear();let total=0,found=0,meta=0,errors=[];for(const f of files){try{const result=await parseRpfBuffer(await f.arrayBuffer(),f.name);found+=result.found;meta+=result.files;total++}catch(e){errors.push(f.name+': '+e.message)}}render();$('scanStatus').textContent=found+' weapon entries found in '+meta+' metadata files across '+total+' RPF archive(s).'+(errors.length?' '+errors.join(' | '):'')}
 async function scan(files){componentMetaFiles=[];shopComponentCounts.clear();let total=0,ok=0;for(const f of files){if(!/\.(meta|xml)$/i.test(f.name))continue;total++;try{const t=await f.text();ok+=parseMeta(t,f.webkitRelativePath||f.name)}catch(e){}}render();$('scanStatus').textContent=ok+' weapon entries detected across '+total+' metadata files.';if(!total)$('scanStatus').textContent='No .meta or .xml metadata files selected.'}
 function renderAttachments(){
  const host=$('attachmentEditor');
