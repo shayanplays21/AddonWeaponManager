@@ -1,0 +1,1 @@
+This project is provided as-is. Sollumz is a separate GPL-3.0 project; see https://github.com/Sollumz/Sollumz for its license. This project does not bundle Sollumz or Blender.
